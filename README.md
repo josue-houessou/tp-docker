@@ -152,3 +152,13 @@ L'installation réussit : WordPress a créé ses tables dans la base MySQL. Ces 
 On se connecte avec le compte administrateur et on accède au tableau de bord :
 
 ![Tableau de bord WordPress](screenshots/17-wp-dashboard.png)
+
+### 7. Créer un article WordPress
+
+On crée un article qui servira de témoin pour vérifier la persistance des données : après la suppression puis la recréation des conteneurs, il devra toujours être présent. On rédige l'article depuis l'éditeur :
+
+![Rédaction de l'article](screenshots/18-wp-article-redaction.png)
+
+Après publication, l'article est enregistré dans la table `wp_posts` de MySQL, donc dans le volume `mysql-data`. Il s'affiche sur le site :
+
+![Article publié](screenshots/19-wp-article-publie.png)
