@@ -134,3 +134,21 @@ docker ps
 ```
 
 ![Conteneurs WordPress et MySQL actifs](screenshots/13-wp-ps.png)
+
+### 6. Ouvrir et installer WordPress
+
+On ouvre `http://localhost:3000` dans le navigateur. La requête arrive sur le port 3000 de la machine, que Docker redirige vers le port 80 du conteneur `wordpress`. WordPress se connecte à MySQL via le nom `db`, constate que la base `wordpress` est vide et affiche l'assistant d'installation. On choisit la langue :
+
+![Choix de la langue](screenshots/14-wp-langue.png)
+
+On renseigne les informations du site et du compte administrateur :
+
+![Configuration du site](screenshots/15-wp-config-site.png)
+
+L'installation réussit : WordPress a créé ses tables dans la base MySQL. Ces données sont stockées dans le volume `mysql-data`.
+
+![Installation réussie](screenshots/16-wp-install-ok.png)
+
+On se connecte avec le compte administrateur et on accède au tableau de bord :
+
+![Tableau de bord WordPress](screenshots/17-wp-dashboard.png)
