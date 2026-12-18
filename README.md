@@ -313,3 +313,75 @@ docker images wordpress-tp
 ```
 
 ![Image wordpress-tp](screenshots/33-docker-images.png)
+
+### 12. Restart policy, limite mémoire et lancement depuis notre image
+
+Ces options se définissent à la création d'un conteneur. On supprime donc les conteneurs existants (les volumes sont conservés) pour les recréer.
+
+```bash
+docker stop wordpress db
+```
+
+![Arrêt des conteneurs](screenshots/34-stop.png)
+
+```bash
+docker rm wordpress db
+```
+
+![Suppression des conteneurs](screenshots/35-rm.png)
+
+On relance MySQL. Les mots de passe ne figurent plus dans la commande : ils sont lus dans le fichier `.env` avec `--env-file`. La restart policy `unless-stopped` redémarre automatiquement le conteneur s'il s'arrête (plantage, redémarrage de la machine ou de Docker), sauf s'il a été arrêté volontairement avec `docker stop`.
+
+```powershell
+docker run -d --name db --network wp-network `
+  --env-file .env `
+  --restart unless-stopped `
+  -v mysql-data:/var/lib/mysql `
+  mysql:8.4
+```
+
+![Lancement de MySQL avec .env](screenshots/36-db-run-env.png)
+
+On lance WordPress à partir de notre image `wordpress-tp:1.0`, avec la même restart policy et une mémoire limitée à 512 Mo (`--memory 512m`). Sans limite, un conteneur pourrait consommer toute la RAM de la machine.
+
+```powershell
+docker run -d --name wordpress --network wp-network `
+  --env-file .env `
+  --restart unless-stopped `
+  --memory 512m `
+  -v wp-data:/var/www/html `
+  -p 3000:80 `
+  wordpress-tp:1.0
+```
+
+![Lancement de WordPress depuis notre image](screenshots/37-wp-run-env.png)
+
+Juste après un (re)démarrage, le health check est en cours : le statut affiché est `health: starting`.
+
+```bash
+docker restart wordpress
+docker ps
+```
+
+
+![Conteneur healthy](screenshots/38-healthy.png)
+
+On vérifie la restart policy et la limite mémoire dans la configuration du conteneur. 536 870 912 octets correspondent exactement à 512 Mo (512 × 1024 × 1024).
+
+```powershell
+docker inspect wordpress --format "Restart: {{.HostConfig.RestartPolicy.Name}} | Memoire: {{.HostConfig.Memory}} octets"
+```
+
+![Restart policy et limite mémoire](screenshots/39-inspect-restart-memory.png)
+
+`docker stats` montre la limite en action : WordPress est plafonné à 512 Mo, alors que MySQL n'a pas de limite.
+
+```bash
+docker stats --no-stream wordpress db
+```
+
+![Consommation mémoire des conteneurs](screenshots/40-stats.png)
+
+Les conteneurs ont été recréés une nouvelle fois, et l'article est toujours présent grâce aux volumes :
+
+![Article toujours présent au Niveau 2](screenshots/41-article-niveau2.png)
