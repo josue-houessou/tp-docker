@@ -248,3 +248,34 @@ Le site s'affiche directement, sans assistant d'installation, et l'article « Te
 - MySQL n'est pas exposé sur la machine : il n'est accessible que depuis le réseau Docker.
 - Les **conteneurs sont jetables** : on peut les supprimer et les recréer à volonté.
 - Les **volumes** (`mysql-data` et `wp-data`) conservent les données indépendamment des conteneurs. L'article a survécu à la suppression complète des deux conteneurs.
+
+
+
+## Niveau 2 : Engineer
+
+### 10. Mettre les mots de passe dans un fichier .env
+
+Au Niveau 1, les mots de passe étaient écrits en clair dans les commandes. On les regroupe maintenant dans un fichier `.env`, qui sera passé aux conteneurs avec l'option `--env-file`. Ce fichier contient les vrais secrets : il est exclu du dépôt grâce au `.gitignore`.
+
+Pour documenter les variables attendues, on versionne un fichier `.env.example` avec des valeurs factices. Pour lancer le projet, il suffit de le copier en `.env` et d'y mettre ses propres mots de passe.
+
+```
+MYSQL_ROOT_PASSWORD=changeme
+MYSQL_DATABASE=wordpress
+MYSQL_USER=wp
+MYSQL_PASSWORD=changeme
+WORDPRESS_DB_HOST=db:3306
+WORDPRESS_DB_USER=wp
+WORDPRESS_DB_PASSWORD=changeme
+WORDPRESS_DB_NAME=wordpress
+```
+
+![Fichier .env.example](screenshots/29-env-example.png)
+
+On vérifie que Git ne suit pas le fichier `.env` : seuls `.env.example` et `.gitignore` apparaissent dans les fichiers non suivis.
+
+```bash
+git status
+```
+
+![Le fichier .env est ignoré par Git](screenshots/30-git-status-env.png)
