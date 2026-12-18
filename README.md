@@ -279,3 +279,37 @@ git status
 ```
 
 ![Le fichier .env est ignoré par Git](screenshots/30-git-status-env.png)
+
+### 11. Créer un Dockerfile basé sur WordPress avec un health check
+
+On crée notre propre image à partir de l'image officielle `wordpress:7.2`. On y ajoute un **health check** : toutes les 30 secondes, Docker exécute `curl` dans le conteneur pour vérifier que WordPress répond réellement. Si la page renvoie une erreur HTTP (par exemple une erreur 500 quand la base de données est inaccessible), le test échoue. Après 3 échecs consécutifs, le conteneur passe à l'état `unhealthy`. Le `start-period` laisse 30 secondes au démarrage avant de compter les échecs.
+
+```dockerfile
+FROM wordpress:7.2
+
+LABEL maintainer="Josué Houessou" \
+      description="WordPress pour le TP Docker EPSI"
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD curl -fs http://localhost/ > /dev/null || exit 1
+```
+
+![Dockerfile](screenshots/31-dockerfile.png)
+
+Un fichier `.dockerignore` exclut du contexte de build les fichiers inutiles ou sensibles (`.env`, `.git`, `screenshots`, `README.md`), pour que les secrets ne soient jamais envoyés au moteur Docker.
+
+On construit l'image et on la nomme `wordpress-tp:1.0` :
+
+```bash
+docker build -t wordpress-tp:1.0 .
+```
+
+![Construction de l'image](screenshots/32-docker-build.png)
+
+`LABEL` et `HEALTHCHECK` n'ajoutent que des métadonnées : le build se résume à une seule étape, réutilisée depuis le cache.
+
+```bash
+docker images wordpress-tp
+```
+
+![Image wordpress-tp](screenshots/33-docker-images.png)
