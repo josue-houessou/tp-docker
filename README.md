@@ -385,3 +385,37 @@ docker stats --no-stream wordpress db
 Les conteneurs ont été recréés une nouvelle fois, et l'article est toujours présent grâce aux volumes :
 
 ![Article toujours présent au Niveau 2](screenshots/41-article-niveau2.png)
+
+### 13. Inspecter le réseau
+
+`docker network inspect` affiche la configuration complète du réseau `wp-network` au format JSON.
+
+```bash
+docker network inspect wp-network
+```
+
+![Inspection du réseau (début)](screenshots/42a-network-inspect.png)
+
+![Inspection du réseau (fin)](screenshots/42b-network-inspect.png)
+
+On y lit :
+
+- **Driver** : `bridge`, le réseau virtuel qui relie les conteneurs entre eux.
+- **IPAM** : la plage d'adresses `172.23.0.0/16` et la passerelle `172.23.0.1`.
+- **Containers** : les deux conteneurs branchés sur le réseau, `db` (`172.23.0.2`) et `wordpress` (`172.23.0.3`).
+
+Ces adresses sont attribuées automatiquement et peuvent changer à chaque recréation d'un conteneur. C'est pour cela que WordPress utilise le nom `db` plutôt qu'une adresse IP. On le vérifie en interrogeant le DNS interne de Docker depuis le conteneur WordPress : le nom `db` est bien traduit en `172.23.0.2`, l'adresse vue dans l'inspection.
+
+```bash
+docker exec wordpress getent hosts db
+```
+
+![Résolution DNS du nom db](screenshots/43-dns-db.png)
+
+### Bilan du Niveau 2
+
+- Les **mots de passe** ne sont plus écrits dans les commandes : ils sont dans un fichier `.env` exclu du dépôt, documenté par un `.env.example`.
+- Un **Dockerfile** crée notre propre image `wordpress-tp:1.0` à partir de l'image officielle, avec un **health check** qui vérifie que WordPress répond réellement.
+- La **restart policy** `unless-stopped` relance automatiquement les conteneurs en cas d'arrêt imprévu.
+- La **mémoire** de WordPress est limitée à 512 Mo.
+- L'**inspection du réseau** montre les adresses IP attribuées par Docker, et la résolution DNS prouve que les conteneurs se trouvent par leur nom.
