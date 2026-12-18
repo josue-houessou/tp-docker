@@ -486,3 +486,57 @@ docker compose config --services
 ```
 
 ![Validation du fichier Compose](screenshots/44-compose-config.png)
+
+### 15. Lancer et arrêter la stack avec docker compose up / down
+
+Les conteneurs lancés en ligne de commande au Niveau 2 occupent encore le port 3000. On les supprime d'abord : l'option `-f` les arrête et les supprime en une seule commande. Les volumes sont conservés.
+
+```bash
+docker rm -f wordpress db
+```
+
+![Suppression des conteneurs lancés en CLI](screenshots/45-rm-f.png)
+
+Une seule commande crée le réseau `tp-docker_backend` et démarre les deux services. Grâce à `depends_on`, Compose attend que MySQL soit `Healthy` avant de démarrer WordPress.
+
+```bash
+docker compose up -d
+```
+
+![Lancement de la stack](screenshots/46-compose-up.png)
+
+`docker compose ps` n'affiche que les conteneurs du projet. MySQL est `healthy`. WordPress a été créé en même temps que MySQL mais n'a démarré qu'une dizaine de secondes plus tard, une fois la base prête ; son propre health check est encore en cours (`health: starting`).
+
+```bash
+docker compose ps
+```
+
+![État de la stack](screenshots/47-compose-ps.png)
+
+WordPress fonctionne avec Compose, et l'article créé au Niveau 1 est toujours présent :
+
+![Article toujours présent avec Compose](screenshots/48-article-compose.png)
+
+Une seule commande arrête et supprime les conteneurs ainsi que le réseau :
+
+```bash
+docker compose down
+```
+
+![Arrêt de la stack](screenshots/49-compose-down.png)
+
+Plus aucun conteneur du projet n'existe :
+
+```bash
+docker compose ps
+```
+
+![Aucun conteneur après down](screenshots/50-compose-ps-vide.png)
+
+Les volumes `mysql-data` et `wp-data` sont conservés, car `docker compose down` ne supprime pas les volumes externes. Un nouveau `docker compose up -d` relancerait la stack avec toutes ses données.
+
+```bash
+docker volume ls
+```
+
+![Volumes conservés après down](screenshots/51-volume-ls-compose.png)
