@@ -591,3 +591,39 @@ On se connecte à phpMyAdmin sur `http://localhost:8081` avec l'utilisateur `wp`
 Dans la base `wordpress`, la table `wp_posts` contient bien l'article créé au Niveau 1 :
 
 ![Article dans la table wp_posts](screenshots/55b-phpmyadmin-wp-posts.png)
+
+### 17. MySQL sans publication de port sur l'hôte
+
+Le service `db` n'a pas de section `ports` dans le `docker-compose.yml` : MySQL n'est pas publié sur la machine hôte. WordPress et phpMyAdmin le joignent uniquement par le réseau interne `backend`. On réduit ainsi la surface d'attaque : aucun programme de la machine ni du réseau local ne peut se connecter directement à la base.
+
+`docker port` liste les ports publiés d'un conteneur. Pour MySQL, la sortie est vide :
+
+```bash
+docker port tp-docker-db-1
+```
+
+![Aucun port publié pour MySQL](screenshots/56-port-db.png)
+
+À titre de comparaison, WordPress est bien publié sur le port 3000 :
+
+```bash
+docker port tp-docker-wordpress-1
+```
+
+![Port publié pour WordPress](screenshots/57-port-wordpress.png)
+
+On tente enfin de joindre le port 3306 depuis la machine. La machine répond (`PingSucceeded : True`), mais la connexion au port échoue, en IPv6 comme en IPv4 (`TcpTestSucceeded : False`) : MySQL est inaccessible depuis l'hôte.
+
+```powershell
+Test-NetConnection localhost -Port 3306
+```
+
+![Port 3306 inaccessible depuis l'hôte](screenshots/58-test-port-3306.png)
+
+### Bilan du Niveau 3
+
+- Toute la stack (MySQL, WordPress et phpMyAdmin) est décrite dans un seul fichier versionné, lisible et reproductible sur n'importe quelle machine.
+- Une commande pour tout lancer (`docker compose up -d`), une pour tout arrêter (`docker compose down`). Après une modification du fichier, Compose ne recrée que les services qui ont changé.
+- Le démarrage est ordonné grâce aux health checks et à `depends_on` : WordPress et phpMyAdmin attendent que MySQL soit prêt.
+- La base de données n'est exposée qu'au réseau interne. Seuls WordPress (port 3000) et phpMyAdmin (port 8081) sont accessibles depuis la machine.
+- Les données ont survécu à toutes les étapes du TP : l'article créé au Niveau 1 est toujours présent au Niveau 3.
