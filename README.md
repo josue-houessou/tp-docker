@@ -419,3 +419,70 @@ docker exec wordpress getent hosts db
 - La **restart policy** `unless-stopped` relance automatiquement les conteneurs en cas d'arrêt imprévu.
 - La **mémoire** de WordPress est limitée à 512 Mo.
 - L'**inspection du réseau** montre les adresses IP attribuées par Docker, et la résolution DNS prouve que les conteneurs se trouvent par leur nom.
+
+
+
+## Niveau 3 : Architect
+
+### 14. Décrire toute la stack dans un docker-compose.yml
+
+Le fichier `docker-compose.yml` décrit MySQL et WordPress avec tout ce qui était passé en options aux commandes `docker run` : réseau, volumes, ports, variables d'environnement lues dans le `.env`, restart policy et limite mémoire. Les volumes existants sont réutilisés (`external: true`), et un health check sur MySQL, combiné à `depends_on`, fait attendre WordPress jusqu'à ce que la base soit réellement prête.
+
+```yaml
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  wordpress:
+    build: .
+    image: wordpress-tp:1.0
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+    volumes:
+      - wp-data:/var/www/html
+    ports:
+      - "3000:80"
+    networks:
+      - backend
+
+volumes:
+  mysql-data:
+    external: true
+  wp-data:
+    external: true
+
+networks:
+  backend:
+```
+
+On vérifie que le fichier est valide et que les deux services sont bien reconnus. L'option `--services` évite d'afficher la configuration complète, qui contiendrait les mots de passe en clair.
+
+```bash
+docker compose config --services
+```
+
+![Validation du fichier Compose](screenshots/44-compose-config.png)
