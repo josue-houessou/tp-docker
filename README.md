@@ -99,3 +99,38 @@ docker logs db
 ![Logs MySQL (début)](screenshots/10a-mysql-logs.png)
 
 ![Logs MySQL (fin, ready for connections)](screenshots/10b-mysql-logs.png)
+
+### 5. Lancer WordPress et le connecter à MySQL
+
+On crée un volume dédié à WordPress, nommé `wp-data`. Il conserve les fichiers du site (thèmes, plugins, médias uploadés, `wp-config.php`) stockés dans `/var/www/html`. Les articles eux-mêmes sont enregistrés dans MySQL, donc les deux volumes sont nécessaires pour ne rien perdre.
+
+```bash
+docker volume create wp-data
+```
+
+![Création du volume WordPress](screenshots/11-wp-volume-create.png)
+
+On lance WordPress sur le même réseau `wp-network` que MySQL. Les variables `WORDPRESS_DB_*` indiquent comment se connecter à la base : `WORDPRESS_DB_HOST=db:3306` utilise le **nom** du conteneur MySQL, que le DNS interne de Docker traduit en adresse IP. L'utilisateur, le mot de passe et le nom de la base correspondent à ceux définis au lancement de MySQL. Le port 80 du conteneur est publié sur le port 3000 de la machine (`-p 3000:80`). On utilise un tag fixe (`wordpress:7.2`).
+
+```powershell
+docker run -d --name wordpress --network wp-network `
+  -e WORDPRESS_DB_HOST=db:3306 `
+  -e WORDPRESS_DB_USER=wp `
+  -e WORDPRESS_DB_PASSWORD=pass123 `
+  -e WORDPRESS_DB_NAME=wordpress `
+  -v wp-data:/var/www/html `
+  -p 3000:80 `
+  wordpress:7.2
+```
+
+![Lancement de WordPress (début)](screenshots/12a-wp-run.png)
+
+![Lancement de WordPress (fin)](screenshots/12b-wp-run.png)
+
+On vérifie que les deux conteneurs tournent. La colonne PORTS montre que WordPress est accessible sur le port 3000 (`0.0.0.0:3000->80/tcp`), alors que MySQL n'est pas publié sur la machine (`3306/tcp` sans redirection) : il n'est joignable que depuis le réseau `wp-network`.
+
+```bash
+docker ps
+```
+
+![Conteneurs WordPress et MySQL actifs](screenshots/13-wp-ps.png)
