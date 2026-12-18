@@ -162,3 +162,89 @@ On crée un article qui servira de témoin pour vérifier la persistance des don
 Après publication, l'article est enregistré dans la table `wp_posts` de MySQL, donc dans le volume `mysql-data`. Il s'affiche sur le site :
 
 ![Article publié](screenshots/19-wp-article-publie.png)
+
+### 8. Arrêter puis supprimer les conteneurs
+
+On arrête proprement les deux conteneurs. `stop` laisse à MySQL le temps d'écrire ses données sur le disque avant de s'éteindre.
+
+```bash
+docker stop wordpress db
+```
+
+![Arrêt des conteneurs](screenshots/20-stop.png)
+
+On supprime ensuite les conteneurs. Les volumes ne sont pas supprimés (pas d'option `-v`).
+
+```bash
+docker rm wordpress db
+```
+
+![Suppression des conteneurs](screenshots/21-rm.png)
+
+On vérifie avec `docker ps -a`, qui affiche aussi les conteneurs arrêtés : `wordpress` et `db` n'existent plus.
+
+```bash
+docker ps -a
+```
+
+![Liste de tous les conteneurs](screenshots/22-ps-a.png)
+
+Les volumes `mysql-data` et `wp-data` sont toujours présents : les données ont survécu à la suppression des conteneurs.
+
+```bash
+docker volume ls
+```
+
+![Volumes toujours présents](screenshots/23-volume-ls.png)
+
+Sans conteneur pour répondre, le site n'est plus accessible :
+
+![Site inaccessible](screenshots/24-site-inaccessible.png)
+
+### 9. Relancer et vérifier que l'article est toujours présent
+
+On recrée les deux conteneurs avec les mêmes commandes, en réutilisant les volumes existants. Au démarrage, MySQL détecte qu'une base existe déjà dans `/var/lib/mysql` : il ignore les variables d'initialisation et reprend les données telles quelles. WordPress retrouve son fichier `wp-config.php` dans le volume `wp-data`, il ne propose donc pas de nouvelle installation.
+
+```powershell
+docker run -d --name db --network wp-network `
+  -e MYSQL_ROOT_PASSWORD=root123 `
+  -e MYSQL_DATABASE=wordpress `
+  -e MYSQL_USER=wp `
+  -e MYSQL_PASSWORD=pass123 `
+  -v mysql-data:/var/lib/mysql `
+  mysql:8.4
+```
+
+![Relance de MySQL](screenshots/25-mysql-rerun.png)
+
+```powershell
+docker run -d --name wordpress --network wp-network `
+  -e WORDPRESS_DB_HOST=db:3306 `
+  -e WORDPRESS_DB_USER=wp `
+  -e WORDPRESS_DB_PASSWORD=pass123 `
+  -e WORDPRESS_DB_NAME=wordpress `
+  -v wp-data:/var/www/html `
+  -p 3000:80 `
+  wordpress:7.2
+```
+
+![Relance de WordPress](screenshots/26-wp-rerun.png)
+
+Les deux conteneurs tournent. Leurs identifiants sont différents de ceux du début : ce sont de nouveaux conteneurs.
+
+```bash
+docker ps
+```
+
+![Nouveaux conteneurs actifs](screenshots/27-rerun-ps.png)
+
+Le site s'affiche directement, sans assistant d'installation, et l'article « Test de persistance Docker » est toujours présent :
+
+![Article toujours présent après recréation](screenshots/28-article-toujours-present.png)
+
+### Bilan du Niveau 1
+
+- Un **réseau dédié** (`wp-network`) permet à WordPress de joindre MySQL par son nom (`db`) grâce au DNS interne de Docker, sans adresse IP.
+- MySQL n'est pas exposé sur la machine : il n'est accessible que depuis le réseau Docker.
+- Les **conteneurs sont jetables** : on peut les supprimer et les recréer à volonté.
+- Les **volumes** (`mysql-data` et `wp-data`) conservent les données indépendamment des conteneurs. L'article a survécu à la suppression complète des deux conteneurs.
