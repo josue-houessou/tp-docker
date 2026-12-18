@@ -41,3 +41,61 @@ docker network ls
 ```
 
 ![Liste des réseaux](screenshots/04-network-ls.png)
+
+### 4. Lancer MySQL avec un volume et un mot de passe
+
+On crée d'abord un volume nommé `mysql-data`. Il stocke les données de MySQL en dehors du conteneur : si le conteneur est supprimé, les données sont conservées.
+
+```bash
+docker volume create mysql-data
+```
+
+![Création du volume MySQL](screenshots/05-volume-create.png)
+
+On lance ensuite MySQL sur le réseau `wp-network`, sous le nom `db`. Les variables d'environnement définissent le mot de passe root et créent automatiquement la base `wordpress` ainsi qu'un utilisateur `wp` dédié. Le volume est monté sur `/var/lib/mysql`, le dossier où MySQL stocke ses données. On utilise un tag fixe (`mysql:8.4`) plutôt que `latest`.
+
+#### Erreur rencontrée n°1 : commande multi-lignes dans le mauvais terminal
+
+![Erreur invalid reference format](screenshots/06-erreur-cmd-backtick.png)
+
+**Pourquoi :** le terminal était l'Invite de commandes (`cmd`) et non PowerShell (le prompt ne commence pas par `PS`). L'accent grave `` ` `` qui permet d'écrire une commande sur plusieurs lignes n'existe que dans PowerShell. Dans `cmd`, chaque ligne a été exécutée séparément : Docker a reçu `` ` `` comme nom d'image (`invalid reference format`), puis `cmd` a essayé d'exécuter `-e` comme une commande (`'-e' n'est pas reconnu`). Aucun conteneur n'a été créé.
+
+**Correction :** repasser dans PowerShell (commande `powershell`) et relancer la même commande.
+
+#### Erreur rencontrée n°2 : échec du téléchargement de l'image
+
+![Erreur de téléchargement](screenshots/07-erreur-telechargement.png)
+
+**Pourquoi :** la commande était correcte, mais pendant le téléchargement des couches de l'image `mysql:8.4`, la connexion internet a été interrompue. Le PC n'a plus réussi à résoudre l'adresse du serveur de Docker Hub (`lookup production.cloudfront.docker.com: no such host`, un échec DNS). L'image étant incomplète, aucun conteneur n'a été créé.
+
+**Correction :** vérifier la connexion internet, puis relancer la même commande. Docker a repris le téléchargement et créé le conteneur.
+
+```powershell
+docker run -d --name db --network wp-network `
+  -e MYSQL_ROOT_PASSWORD=root123 `
+  -e MYSQL_DATABASE=wordpress `
+  -e MYSQL_USER=wp `
+  -e MYSQL_PASSWORD=pass123 `
+  -v mysql-data:/var/lib/mysql `
+  mysql:8.4
+```
+
+![Lancement de MySQL](screenshots/08-mysql-run.png)
+
+On vérifie que le conteneur tourne :
+
+```bash
+docker ps
+```
+
+![Conteneur MySQL actif](screenshots/09-mysql-ps.png)
+
+On consulte les logs pour s'assurer que MySQL a terminé son initialisation et accepte les connexions (`ready for connections`) :
+
+```bash
+docker logs db
+```
+
+![Logs MySQL (début)](screenshots/10a-mysql-logs.png)
+
+![Logs MySQL (fin, ready for connections)](screenshots/10b-mysql-logs.png)
