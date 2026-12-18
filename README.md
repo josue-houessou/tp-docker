@@ -540,3 +540,54 @@ docker volume ls
 ```
 
 ![Volumes conservés après down](screenshots/51-volume-ls-compose.png)
+
+### 16. Ajouter phpMyAdmin sur le port 8081
+
+phpMyAdmin est une interface web pour gérer la base MySQL. On l'ajoute comme un nouveau service dans le `docker-compose.yml` : il rejoint le réseau `backend`, se connecte à MySQL par le nom du service (`PMA_HOST: db`), attend que la base soit prête (`depends_on`) et est publié sur le port 8081 de la machine.
+
+```yaml
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+    ports:
+      - "8081:80"
+    networks:
+      - backend
+```
+
+On vérifie que le fichier contient bien trois services :
+
+```bash
+docker compose config --services
+```
+
+![Validation du fichier avec phpMyAdmin](screenshots/52-compose-config-pma.png)
+
+On relance la stack. Compose ne recrée que ce qui a changé : seul le conteneur phpMyAdmin est créé, MySQL et WordPress continuent de tourner sans interruption.
+
+```bash
+docker compose up -d
+```
+
+![Lancement avec phpMyAdmin](screenshots/53-compose-up-pma.png)
+
+Les trois services tournent. phpMyAdmin est publié sur le port 8081.
+
+```bash
+docker compose ps
+```
+
+![État de la stack avec phpMyAdmin](screenshots/54-compose-ps-pma.png)
+
+On se connecte à phpMyAdmin sur `http://localhost:8081` avec l'utilisateur `wp` :
+
+![Connexion à phpMyAdmin](screenshots/55a-phpmyadmin-login.png)
+
+Dans la base `wordpress`, la table `wp_posts` contient bien l'article créé au Niveau 1 :
+
+![Article dans la table wp_posts](screenshots/55b-phpmyadmin-wp-posts.png)

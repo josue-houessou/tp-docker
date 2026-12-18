@@ -38,6 +38,19 @@ services:
     networks:
       - backend
 
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+    ports:
+      - "8081:80"
+    networks:
+      - backend
+
 volumes:
   mysql-data:
     external: true
